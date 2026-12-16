@@ -79,7 +79,7 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=480,H=270,scale=1,ox=0,oy=0,last=0,raf=0,mode='menu',state=null,joy={x:0,y:0,active:false,pointer:null},keys={};
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';W=480;H=270;scale=Math.max(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;ctx.imageSmoothingEnabled=false}
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';W=480;H=270;scale=Math.max(canvas.width/480,canvas.height/270);W=canvas.width/scale;H=canvas.height/scale;ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;ctx.imageSmoothingEnabled=false}
 addEventListener('resize',resize);resize();
 const upgrades=[
  {id:'speed',name:'Super Speed',desc:'Move 10% faster.',max:5,apply:s=>s.speed*=1.1,final:'At max: burst forward, slowing nearby enemies.'},
@@ -134,7 +134,7 @@ function pause(){if(mode==='play'){mode='pause';$('pausePanel').style.display='f
 $('start').onclick=begin;$('again').onclick=begin;$('resume').onclick=pause;$('restart').onclick=begin;$('pause').onclick=pause;
 function draw(){const s=state;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10151a';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);
  // camera follows player
- const cx=clamp(s.x-W/2,0,480-W),cy=clamp(s.y-H/2,0,270-H);ctx.save();ctx.translate(-cx,-cy);
+ const cx=clamp(s.x-W/2,0,Math.max(0,480-W)),cy=clamp(s.y-H/2,0,Math.max(0,270-H));ctx.save();ctx.translate(-cx,-cy);
  ctx.fillStyle='#273b32';ctx.fillRect(0,0,480,270);
  // grass pixel flecks
  for(let y=0;y<270;y+=8)for(let x=0;x<480;x+=8){let n=(x*13+y*7)%17;ctx.fillStyle=n<3?'#304638':n<6?'#24372f':'#293d33';ctx.fillRect(x+(n%4),y+(n%3),2,2)}
