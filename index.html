@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#100e16">
+<title>Vampyres</title>
+<style>
+:root{color-scheme:dark;--ink:#f3e9d7;--muted:#b5a9a0;--blood:#b62e46;--panel:#17131d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0b12;color:var(--ink);font-family:Georgia,serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;background:#10151a}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.top{position:absolute;top:env(safe-area-inset-top,8px);left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;text-shadow:2px 2px #09070b;font-family:Arial,sans-serif;font-weight:800;font-size:12px}
+.pill{background:#100d16d9;border:1px solid #66505b;padding:7px 10px;border-radius:4px;min-width:74px}
+#healthWrap{width:min(34vw,180px);height:9px;background:#3c2730;border:1px solid #a37b78;margin-top:5px}
+#health{height:100%;width:100%;background:#c23d50}
+#xpWrap{position:absolute;left:0;right:0;bottom:0;height:5px;background:#211b2a}
+#xp{height:100%;width:0;background:#c99b49}
+#pause{pointer-events:auto;position:absolute;right:12px;top:58px;border:1px solid #77616b;background:#17121ccc;color:#fff;padding:8px 12px;border-radius:4px}
+#joystick{position:absolute;left:20px;bottom:28px;width:112px;height:112px;border:2px solid #c9b7a05c;border-radius:50%;background:#17131d66;pointer-events:auto;display:none}
+#stick{position:absolute;width:42px;height:42px;left:33px;top:33px;border-radius:50%;background:#c7b5a0a8;border:2px solid #eee0c5}
+#hint{position:absolute;right:18px;bottom:34px;font:11px Arial;color:#eee9;text-align:right;text-shadow:1px 1px #000}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,#1c1722df,#09080dec);z-index:5}
+.panel{width:min(540px,100%);max-height:90%;overflow:auto;text-align:center;background:linear-gradient(145deg,#211a27,#110f17);border:2px solid #77535b;box-shadow:0 0 0 5px #09080a,0 18px 70px #000;padding:clamp(20px,5vw,38px)}
+h1{font-size:clamp(42px,10vw,76px);letter-spacing:.12em;margin:0;color:#d7c5b1;text-shadow:4px 4px #702c40,7px 7px #08070a}
+.kicker{letter-spacing:.32em;text-transform:uppercase;color:#bd7b7d;font:700 10px Arial;margin:10px 0 24px}
+p{color:#c6b8b3;line-height:1.5;font:14px Arial}
+button{font:700 13px Arial;letter-spacing:.12em;text-transform:uppercase;color:#f6e9d9;background:#792d40;border:1px solid #c37a7d;padding:14px 22px;cursor:pointer}
+button:active{transform:translateY(1px);filter:brightness(1.2)}
+.secondary{background:#27212b;border-color:#71606b;margin-left:8px}
+.small{font:11px Arial;color:#958b91;margin-top:18px}
+#levelChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.choice{padding:16px 10px;background:#231c29;border:1px solid #80616b;text-align:left;cursor:pointer}
+.choice strong{display:block;color:#e7c8a9;font:700 14px Arial;margin-bottom:8px}
+.choice span{font:12px Arial;color:#c0b4b4;line-height:1.35}
+#levelPanel h2{margin:0;color:#e8d4bd;letter-spacing:.1em}
+@media(orientation:portrait){#joystick{display:block}#hint{bottom:42px}#pause{top:56px}}
+@media(max-width:560px){#levelChoices{grid-template-columns:1fr}.choice{text-align:center;padding:12px} .choice strong{margin-bottom:4px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div><div class="pill">WAVE <span id="wave">1</span> <span style="color:#b58b8b">/ 20</span></div><div id="healthWrap"><div id="health"></div></div></div>
+  <div class="pill">LEVEL <span id="level">1</span><br><span id="kills" style="color:#c4a8a0">0 slain</span></div>
+  <div class="pill">TIME <span id="clock">00:00</span></div>
+ </div>
+ <button id="pause">Ⅱ</button>
+ <div id="joystick"><div id="stick"></div></div>
+ <div id="hint">MOVE · AUTO ATTACK<br>Survive the night</div>
+ <div id="xpWrap"><div id="xp"></div></div>
+</div>
+<div class="overlay" id="menu">
+ <div class="panel">
+  <div class="kicker">A night of endless hunger</div>
+  <h1>VAMPYRES</h1>
+  <p>They came with torches, stakes, and prayers.<br>They should have stayed home.</p>
+  <button id="start">Begin the hunt</button>
+  <div class="small">MOVE: WASD / ARROWS OR TOUCH JOYSTICK · ATTACKS ARE AUTOMATIC</div>
+ </div>
+</div>
+<div class="overlay" id="levelPanel" style="display:none">
+ <div class="panel">
+  <div class="kicker">Your hunger grows</div><h2>CHOOSE AN EVOLUTION</h2>
+  <p>One gift. Make it count.</p><div id="levelChoices"></div>
+ </div>
+</div>
+<div class="overlay" id="pausePanel" style="display:none">
+ <div class="panel"><div class="kicker">The night is not over</div><h2>PAUSED</h2><p>Catch your breath. They are still out there.</p><button id="resume">Return to the hunt</button><button class="secondary" id="restart">Restart</button></div>
+</div>
+<div class="overlay" id="endPanel" style="display:none">
+ <div class="panel"><div class="kicker">The night remembers</div><h2 id="endTitle">YOU HAVE FALLEN</h2><p id="endText"></p><button id="again">Rise again</button>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=480,H=270,scale=1,ox=0,oy=0,last=0,raf=0,mode='menu',state=null,joy={x:0,y:0,active:false,pointer:null},keys={};
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*dpr);canvas.height=Math.floor(innerHeight*dpr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';W=480;H=270;scale=Math.max(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;ctx.imageSmoothingEnabled=false}
+addEventListener('resize',resize);resize();
+const upgrades=[
+ {id:'speed',name:'Super Speed',desc:'Move 10% faster.',max:5,apply:s=>s.speed*=1.1,final:'At max: burst forward, slowing nearby enemies.'},
+ {id:'compulsion',name:'Compulsion',desc:'Charm nearby hunters, making them hesitate.',max:5,apply:s=>s.charm+=.35,final:'At max: a pulse briefly freezes enemies around you.'},
+ {id:'bite',name:'Stronger Bite',desc:'Your close-range bite hits harder.',max:5,apply:s=>s.bite+=5,final:'At max: bites restore a little health.'},
+ {id:'crossbow',name:'Crossbow',desc:'Increase bolt damage and firing speed.',max:5,apply:s=>{s.boltDamage+=4;s.fireRate=Math.max(.32,s.fireRate*.88)},final:'At max: bolts split and pierce through foes.'}
+];
+function fresh(){return {x:240,y:135,r:6,hp:100,maxHp:100,speed:64,level:1,xp:0,next:12,wave:1,waveTime:0,elapsed:0,kills:0,enemies:[],bolts:[],gems:[],particles:[],spawn:0,fire:0,bite:0,biteDamage:8,boltDamage:12,fireRate:.85,charm:0,burst:0,compulse:0,up:{},bossSpawned:false,dead:false}}
+function begin(){state=fresh();mode='play';$('menu').style.display='none';$('endPanel').style.display='none';$('pausePanel').style.display='none';$('hud').style.display='block';last=performance.now();cancelAnimationFrame(raf);loop(last)}
+function loop(t){if(mode!=='play')return;const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();raf=requestAnimationFrame(loop)}
+function spawnEnemy(boss=false){const a=rand(0,Math.PI*2),d=rand(190,245),w=state.wave;let type='villager',hp=18+ w*3,spd=19+w*.45,dmg=5;
+ if(boss){type='werewolf';hp=1200;spd=32;dmg=18}
+ else if(w>=13&&Math.random()<.25){type='elite';hp=70+w*5;spd=24+w*.45;dmg=12}
+ else if(w>=9){type='hunter';hp=38+w*4;spd=22+w*.5;dmg=9}
+ else if(w>=5){type='stake';hp=28+w*3;spd=20+w*.4;dmg=7}
+ state.enemies.push({x:state.x+Math.cos(a)*d,y:state.y+Math.sin(a)*d,hp,max:hp,spd,dmg,type,r:boss?15:type==='elite'?8:6,hit:0,attack:rand(.3,1.2),boss,phase:0});
+}
+function update(dt){const s=state;s.elapsed+=dt;s.waveTime+=dt;s.spawn-=dt;s.fire-=dt;s.bite-=dt;s.burst=Math.max(0,s.burst-dt);s.compulse=Math.max(0,s.compulse-dt);
+ if(s.waveTime>=30&&s.wave<20){s.wave++;s.waveTime=0;s.bossSpawned=false}
+ if(s.wave===20&&!s.bossSpawned){spawnEnemy(true);s.bossSpawned=true}
+ let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+joy.x,dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+joy.y;const len=Math.hypot(dx,dy)||1;if(Math.hypot(dx,dy)>1){dx/=len;dy/=len}
+ const boost=s.burst>0?2.2:1;s.x=clamp(s.x+dx*s.speed*boost*dt,12,468);s.y=clamp(s.y+dy*s.speed*boost*dt,12,258);
+ if(s.spawn<=0&&s.enemies.length<70){spawnEnemy();s.spawn=Math.max(.24,1.05-s.wave*.025)}
+ if(s.burst===0&&s.up.speed===5&&Math.random()<dt*.015){s.burst=.7}
+ if(s.compulse===0&&s.up.compulsion===5&&Math.random()<dt*.018){s.compulse=1.4}
+ for(const e of s.enemies){const d=Math.hypot(s.x-e.x,s.y-e.y)||1;let slow=s.compulse>0&&d<95?0:s.charm>0&&d<55?.45:1;const vx=(s.x-e.x)/d,vy=(s.y-e.y)/d;e.x+=vx*e.spd*slow*dt;e.y+=vy*e.spd*slow*dt;
+  if(d<e.r+s.r+2){e.attack-=dt;if(e.attack<=0){s.hp-=e.dmg;e.attack=e.boss?.7:1.05;emit(s.x,s.y,'#b83b50',4)}}
+  if(e.boss){e.phase+=dt;if(e.phase>3.5){e.spd= e.spd===32?54:32;e.phase=0}}
+  e.hit=Math.max(0,e.hit-dt);
+ }
+ // Crossbow auto-target
+ if(s.fire<=0&&s.enemies.length){let target=null,bd=230;for(const e of s.enemies){const d=Math.hypot(s.x-e.x,s.y-e.y);if(d<bd){bd=d;target=e}}
+  if(target){const d=Math.hypot(target.x-s.x,target.y-s.y)||1;s.bolts.push({x:s.x,y:s.y,vx:(target.x-s.x)/d*175,vy:(target.y-s.y)/d*175,life:1.4,damage:s.boltDamage,pierce:s.up.crossbow===5?2:0});s.fire=s.fireRate}
+ }
+ // Bite nearby foes
+ if(s.bite<=0){let target=s.enemies.find(e=>Math.hypot(e.x-s.x,e.y-s.y)<s.r+e.r+13);if(target){target.hp-=s.biteDamage;target.hit=.15;s.bite=.72;if(s.up.bite===5)s.hp=Math.min(s.maxHp,s.hp+1.5);emit(target.x,target.y,'#d14b5c',3)}}
+ for(const b of s.bolts){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(const e of s.enemies){if(e.hp>0&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+3){e.hp-=b.damage;e.hit=.12;emit(b.x,b.y,'#e6c58b',3);if(b.pierce>0)b.pierce--;else b.life=0;break}}}
+ s.bolts=s.bolts.filter(b=>b.life>0);
+ for(const e of s.enemies){if(e.hp<=0&&!e.done){e.done=true;s.kills++;s.gems.push({x:e.x,y:e.y,value:e.boss?12:2});if(e.boss){s.hp=Math.min(s.maxHp,s.hp+25);showEnd(true)}emit(e.x,e.y,'#a43b4b',7)}}
+ s.enemies=s.enemies.filter(e=>e.hp>0);
+ for(const g of s.gems){const d=Math.hypot(s.x-g.x,s.y-g.y);if(d<55){g.x+=(s.x-g.x)/Math.max(d,1)*120*dt;g.y+=(s.y-g.y)/Math.max(d,1)*120*dt}if(d<9){g.got=true;s.xp+=g.value}}
+ s.gems=s.gems.filter(g=>!g.got);
+ for(const p of s.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt} s.particles=s.particles.filter(p=>p.life>0);
+ if(s.xp>=s.next){s.xp-=s.next;s.next=Math.floor(s.next*1.28+5);s.level++;levelUp()}
+ if(s.hp<=0)showEnd(false);
+ $('wave').textContent=s.wave;$('level').textContent=s.level;$('kills').textContent=s.kills+' slain';$('health').style.width=clamp(s.hp/s.maxHp*100,0,100)+'%';$('xp').style.width=clamp(s.xp/s.next*100,0,100)+'%';$('clock').textContent=String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(Math.floor(s.elapsed%60)).padStart(2,'0');
+}
+function emit(x,y,color,n){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),v=rand(12,45);state.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.18,.45),color})}}
+function levelUp(){mode='level';const pool=upgrades.filter(u=>(state.up[u.id]||0)<u.max);const picks=pool.sort(()=>Math.random()-.5).slice(0,3);$('levelChoices').innerHTML='';for(const u of picks){const lvl=state.up[u.id]||0;const el=document.createElement('div');el.className='choice';el.innerHTML='<strong>'+u.name+' · '+(lvl+1)+'</strong><span>'+ (lvl+1===u.max?u.final:u.desc)+'</span>';el.onclick=()=>{u.apply(state);state.up[u.id]=lvl+1;mode='play';$('levelPanel').style.display='none';last=performance.now();loop(last)};$('levelChoices').appendChild(el)}$('levelPanel').style.display='flex'}
+function showEnd(win){if(mode==='end')return;mode='end';$('endTitle').textContent=win?'THE HUNTERS ARE BROKEN':'YOU HAVE FALLEN';$('endText').textContent=win?'The werewolf has fallen. The night belongs to you. Final tally: '+state.kills+' slain.':'You survived to wave '+state.wave+' and felled '+state.kills+' hunters. The night will come again.';$('endPanel').style.display='flex';$('hud').style.display='none'}
+function pause(){if(mode==='play'){mode='pause';$('pausePanel').style.display='flex'}else if(mode==='pause'){mode='play';$('pausePanel').style.display='none';last=performance.now();loop(last)}}
+$('start').onclick=begin;$('again').onclick=begin;$('resume').onclick=pause;$('restart').onclick=begin;$('pause').onclick=pause;
+function draw(){const s=state;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10151a';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);
+ // camera follows player
+ const cx=clamp(s.x-W/2,0,480-W),cy=clamp(s.y-H/2,0,270-H);ctx.save();ctx.translate(-cx,-cy);
+ ctx.fillStyle='#273b32';ctx.fillRect(0,0,480,270);
+ // grass pixel flecks
+ for(let y=0;y<270;y+=8)for(let x=0;x<480;x+=8){let n=(x*13+y*7)%17;ctx.fillStyle=n<3?'#304638':n<6?'#24372f':'#293d33';ctx.fillRect(x+(n%4),y+(n%3),2,2)}
+ // paths and graveyard stones
+ ctx.fillStyle='#3b3b36';ctx.fillRect(0,0,480,5);ctx.fillRect(0,265,480,5);ctx.fillRect(0,0,5,270);ctx.fillRect(475,0,5,270);
+ for(let i=0;i<26;i++){let x=(i*71+29)%460+10,y=(i*43+31)%250+10;ctx.fillStyle='#4a5148';ctx.fillRect(x,y,7,4);ctx.fillStyle='#6a7163';ctx.fillRect(x+1,y-3,5,4)}
+ // moonlit pools
+ ctx.fillStyle='#293c43';ctx.fillRect(30,38,48,13);ctx.fillRect(340,205,60,12);
+ // gems
+ for(const g of s.gems){ctx.fillStyle='#d5b15d';ctx.fillRect(g.x-2,g.y-2,4,4);ctx.fillStyle='#f3dc9a';ctx.fillRect(g.x-1,g.y-2,2,2)}
+ // bolts
+ for(const b of s.bolts){ctx.fillStyle='#e8d3a1';ctx.fillRect(b.x-2,b.y-1,5,2)}
+ // enemies
+ for(const e of s.enemies){ctx.fillStyle=e.boss?'#301b25':e.type==='elite'?'#392a34':e.type==='hunter'?'#343a43':e.type==='stake'?'#51443c':'#554746';ctx.fillRect(e.x-e.r,e.y-e.r,e.r*2,e.r*2);ctx.fillStyle=e.boss?'#d45a63':'#b99b8c';ctx.fillRect(e.x-e.r+2,e.y-e.r+2,3,2);ctx.fillStyle='#d94b52';ctx.fillRect(e.x-2,e.y-1,2,2);if(e.boss){ctx.fillStyle='#21151e';ctx.fillRect(e.x-18,e.y-23,36,4);ctx.fillStyle='#c44752';ctx.fillRect(e.x-18,e.y-23,36*e.hp/e.max,4)}if(e.hit>0){ctx.fillStyle='#fff';ctx.fillRect(e.x-e.r,e.y-e.r,e.r*2,e.r*2)}}
+ // player vampire cloak + head
+ ctx.fillStyle='#120f1a';ctx.fillRect(s.x-6,s.y-5,12,12);ctx.fillStyle='#783047';ctx.fillRect(s.x-5,s.y-3,10,10);ctx.fillStyle='#d7c0a5';ctx.fillRect(s.x-3,s.y-6,6,5);ctx.fillStyle='#e8d8bd';ctx.fillRect(s.x-2,s.y-5,1,1);ctx.fillRect(s.x+1,s.y-5,1,1);ctx.fillStyle='#b42f4b';ctx.fillRect(s.x-2,s.y+5,4,3);
+ // compulsion aura
+ if(s.compulse>0){ctx.strokeStyle='#a45b9d';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(s.x,s.y,95,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+ for(const p of s.particles){ctx.globalAlpha=clamp(p.life*3,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,2,2)}ctx.globalAlpha=1;
+ ctx.restore();
+ // vignette
+ const grad=ctx.createRadialGradient(W/2,H/2,40,W/2,H/2,210);grad.addColorStop(0,'#0000');grad.addColorStop(1,'#08091066');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+}
+const joyEl=$('joystick'),stick=$('stick');
+function setJoy(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/(r.width/2),y=(e.clientY-cy)/(r.height/2),d=Math.hypot(x,y)||1;if(d>1){x/=d;y/=d}joy.x=x;joy.y=y;stick.style.transform='translate('+x*31+'px,'+y*31+'px)'}
+joyEl.addEventListener('pointerdown',e=>{joy.active=true;joy.pointer=e.pointerId;joyEl.setPointerCapture(e.pointerId);setJoy(e)});
+joyEl.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointer)setJoy(e)});
+function endJoy(e){if(e.pointerId===joy.pointer){joy.active=false;joy.x=joy.y=0;joy.pointer=null;stick.style.transform='translate(0,0)'}}
+joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key==='Escape')pause()});addEventListener('keyup',e=>keys[e.key]=false);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
+drawMenu();
+function drawMenu(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#10151a';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);ctx.fillStyle='#273b32';ctx.fillRect(0,0,W,H);for(let i=0;i<40;i++){ctx.fillStyle=i%2?'#304638':'#24372f';ctx.fillRect((i*67)%W,(i*37)%H,3,3)}ctx.fillStyle='#17121b';ctx.fillRect(W/2-4,H/2-9,8,20);ctx.fillStyle='#783047';ctx.fillRect(W/2-4,H/2-5,8,15);ctx.fillStyle='#d7c0a5';ctx.fillRect(W/2-3,H/2-10,6,5)}
+})();
+</script>
+</body>
+</html>
